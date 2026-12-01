@@ -1,0 +1,1132 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>EcoSmart Carmen</title>
+    <style>
+      :root {
+        --bg:#f3f7f5;
+        --ink:#17352c;
+        --muted:#71847c;
+        --green:#16845d;
+        --pale:#e6f5ee;
+        --line:#e5eee9;
+        --nav:#102b24
+      }
+      * {
+        box-sizing:border-box
+      }
+      body {
+        margin:0;
+        background:var(--bg);
+        font-family:system-ui,Segoe UI,sans-serif;
+        color:var(--ink)
+      }
+      button,input,select {
+        font:inherit
+      }
+      button {
+        cursor:pointer
+      }
+      .hidden {
+        display:none!important
+      }
+      .auth {
+        min-height:100vh;
+        display:grid;
+        place-items:center;
+        padding:20px
+      }
+      .auth-card,.card {
+        background:white;
+        border:1px solid var(--line);
+        border-radius:16px;
+        padding:20px
+      }
+      .auth-card {
+        width:min(430px,100%);
+        padding:30px
+      }
+      .brand {
+        display:flex;
+        gap:12px;
+        align-items:center;
+        margin-bottom:22px
+      }
+      .logo {
+        width:44px;
+        height:44px;
+        border-radius:13px;
+        background:var(--pale);
+        display:grid;
+        place-items:center;
+        font-size:22px
+      }
+      .brand small {
+        display:block;
+        color:var(--muted);
+        font-size:10px;
+        letter-spacing:1px
+      }
+      .auth h1 {
+        margin:0;
+        font-size:25px
+      }
+      .muted,.notice {
+        color:var(--muted);
+        font-size:12px;
+        line-height:1.6
+      }
+      .form {
+        display:grid;
+        gap:12px;
+        margin:18px 0
+      }
+      .field {
+        display:grid;
+        gap:5px
+      }
+      .field label {
+        font-size:12px;
+        font-weight:700
+      }
+      .field input,.field select {
+        padding:10px;
+        border:1px solid var(--line);
+        border-radius:9px
+      }
+      .btn {
+        background:var(--green);
+        color:white;
+        border:0;
+        border-radius:9px;
+        padding:10px 14px;
+        font-weight:700
+      }
+      .btn.secondary {
+        background:var(--pale);
+        color:#176044
+      }
+      .btn.ghost {
+        background:transparent;
+        color:var(--muted);
+        border:1px solid var(--line)
+      }
+      .btn.small {
+        font-size:11px;
+        padding:7px 9px
+      }
+      .link {
+        background:none;
+        border:0;
+        color:var(--green);
+        font-weight:700
+      }
+      .error {
+        color:#ae332e;
+        font-size:12px
+      }
+      .app {
+        min-height:100vh;
+        display:grid;
+        grid-template-columns:230px 1fr
+      }
+      .sidebar {
+        background:var(--nav);
+        color:white;
+        padding:22px 15px;
+        display:flex;
+        flex-direction:column;
+        gap:25px
+      }
+      .sidebar .logo {
+        background:#1b7454
+      }
+      .sidebar .brand small {
+        color:#9fc6b4
+      }
+      .nav-label {
+        font-size:10px;
+        color:#80a695;
+        margin:0 10px 7px
+      }
+      .nav {
+        display:grid;
+        gap:5px
+      }
+      .nav button {
+        border:0;
+        border-radius:9px;
+        background:none;
+        color:#bdd1c7;
+        text-align:left;
+        padding:11px
+      }
+      .nav button.active,.nav button:hover {
+        background:#1d493b;
+        color:white
+      }
+      .side-foot {
+        margin-top:auto;
+        color:#9fc0b1;
+        border-top:1px solid #315246;
+        padding:15px 8px;
+        font-size:11px;
+        line-height:1.7
+      }
+      main {
+        padding:28px;
+        max-width:1450px;
+        width:100%;
+        margin:auto
+      }
+      .top {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        margin-bottom:20px
+      }
+      .eyebrow {
+        font-size:10px;
+        color:var(--green);
+        font-weight:800;
+        letter-spacing:1px
+      }
+      .top h1 {
+        margin:5px 0;
+        font-size:25px
+      }
+      .sub {
+        font-size:12px;
+        color:var(--muted)
+      }
+      .right,.toolbar {
+        display:flex;
+        align-items:center;
+        gap:10px
+      }
+      .avatar {
+        background:#d9eee3;
+        border-radius:50%;
+        width:35px;
+        height:35px;
+        display:grid;
+        place-items:center;
+        color:#176044;
+        font-weight:bold
+      }
+      .status,.pill,.tag {
+        background:#e7f6ed;
+        color:#178252;
+        border-radius:20px;
+        padding:6px 9px;
+        font-size:10px;
+        font-weight:750
+      }
+      .page {
+        display:none
+      }
+      .page.active {
+        display:block
+      }
+      .grid {
+        display:grid;
+        grid-template-columns:repeat(4,1fr);
+        gap:12px
+      }
+      .card {
+        box-shadow:0 7px 24px #17352c0a
+      }
+      .metric-head {
+        font-size:12px;
+        color:var(--muted)
+      }
+      .metric-value {
+        font-size:27px;
+        font-weight:750;
+        margin:12px 0 3px
+      }
+      .unit {
+        font-size:13px;
+        color:var(--muted)
+      }
+      .metric-note {
+        font-size:10px;
+        color:var(--muted)
+      }
+      .content {
+        display:grid;
+        grid-template-columns:1.5fr 1fr;
+        gap:12px;
+        margin-top:12px
+      }
+      .card-title {
+        display:flex;
+        justify-content:space-between;
+        align-items:center;
+        gap:8px;
+        margin-bottom:12px
+      }
+      .card-title h2 {
+        font-size:15px;
+        margin:0
+      }
+      .card-title p {
+        font-size:11px;
+        color:var(--muted);
+        margin:4px 0 0
+      }
+      .chart-wrap {
+        height:220px
+      }
+      .chart-wrap canvas {
+        width:100%;
+        height:100%
+      }
+      .device-grid {
+        display:grid;
+        grid-template-columns:repeat(3,1fr);
+        gap:12px
+      }
+      .device-card .devname {
+        font-weight:750;
+        margin:4px 0
+      }
+      .device-meta {
+        font-size:11px;
+        color:var(--muted)
+      }
+      .device-power {
+        font-size:23px;
+        font-weight:800;
+        margin:16px 0 3px
+      }
+      .device-actions {
+        display:flex;
+        gap:6px;
+        margin-top:12px;
+        flex-wrap:wrap
+      }
+      .alert {
+        border-radius:10px;
+        padding:12px;
+        margin:8px 0;
+        background:#fff7e9;
+        border:1px solid #f3e2c3;
+        font-size:12px;
+        line-height:1.55
+      }
+      .alert.critical {
+        background:#fff0ef;
+        border-color:#f3d2cf
+      }
+      .alert.info {
+        background:#eef6ff;
+        border-color:#dceafa
+      }
+      .empty {
+        text-align:center;
+        color:var(--muted);
+        font-size:12px;
+        padding:24px;
+        line-height:1.6
+      }
+      table {
+        width:100%;
+        border-collapse:collapse;
+        font-size:12px
+      }
+      th,td {
+        text-align:left;
+        padding:10px 7px;
+        border-bottom:1px solid var(--line);
+        white-space:nowrap
+      }
+      th {
+        color:var(--muted)
+      }
+      .table-wrap {
+        overflow:auto
+      }
+      .select {
+        padding:8px;
+        border:1px solid var(--line);
+        border-radius:8px
+      }
+      .modal-back {
+        position:fixed;
+        inset:0;
+        background:#102b2488;
+        display:grid;
+        place-items:center;
+        padding:15px;
+        z-index:5
+      }
+      .modal {
+        background:white;
+        border-radius:15px;
+        padding:22px;
+        width:min(500px,100%);
+        max-height:90vh;
+        overflow:auto
+      }
+      .modalhead {
+        display:flex;
+        justify-content:space-between;
+        align-items:center
+      }
+      .keybox {
+        word-break:break-all;
+        background:#f3f7f5;
+        padding:12px;
+        border-radius:8px;
+        font:11px monospace
+      }
+      .toast {
+        position:fixed;
+        bottom:16px;
+        right:16px;
+        background:#17352c;
+        color:white;
+        padding:12px;
+        border-radius:8px;
+        z-index:10
+      }
+      @media(max-width:950px) {
+        .grid {
+          grid-template-columns:repeat(2,1fr)
+        }
+        .content {
+          grid-template-columns:1fr
+        }
+        .device-grid {
+          grid-template-columns:repeat(2,1fr)
+        }
+      }
+      @media(max-width:650px) {
+        .app {
+          grid-template-columns:1fr
+        }
+        .sidebar {
+          position:sticky;
+          top:0;
+          z-index:2;
+          padding:8px
+        }
+        .sidebar .brand,.nav-label,.side-foot {
+          display:none
+        }
+        .nav {
+          grid-template-columns:repeat(5,1fr)
+        }
+        .nav button {
+          text-align:center;
+          font-size:10px;
+          padding:8px 3px
+        }
+        main {
+          padding:16px 10px
+        }
+        .top h1 {
+          font-size:20px
+        }
+        .status,.account #userName {
+          display:none
+        }
+        .device-grid {
+          grid-template-columns:1fr
+        }
+        .card {
+          padding:14px
+        }
+        .toolbar {
+          flex-wrap:wrap
+        }
+      }
+      .chat-launcher {
+        position:fixed;
+        right:24px;
+        bottom:22px;
+        width:60px;
+        height:60px;
+        border:0;
+        border-radius:50%;
+        background:var(--green);
+        color:white;
+        box-shadow:0 8px 26px #102b2455;
+        font-size:26px;
+        z-index:8
+      }
+      .chat-launcher:hover {
+        transform:translateY(-2px)
+      }
+      .chat-panel {
+        display:none;
+        position:fixed;
+        right:24px;
+        bottom:94px;
+        width:min(370px,calc(100vw - 32px));
+        height:min(560px,72vh);
+        background:white;
+        border:1px solid var(--line);
+        border-radius:16px;
+        box-shadow:0 14px 45px #102b2444;
+        z-index:8;
+        overflow:hidden;
+        flex-direction:column
+      }
+      .chat-panel.open {
+        display:flex
+      }
+      .chat-header {
+        display:flex;
+        align-items:center;
+        justify-content:space-between;
+        gap:10px;
+        padding:13px 15px;
+        background:var(--nav);
+        color:white
+      }
+      .chat-header b {
+        font-size:14px
+      }
+      .chat-header small {
+        display:block;
+        color:#b9d2c6;
+        font-size:11px;
+        margin-top:2px
+      }
+      .chat-close {
+        border:0;
+        background:transparent;
+        color:white;
+        font-size:22px;
+        padding:2px 7px
+      }
+      .chat-log {
+        flex:1;
+        min-height:0;
+        overflow:auto;
+        display:flex;
+        flex-direction:column;
+        gap:10px;
+        padding:12px;
+        background:#f7faf8
+      }
+      .chat-message {
+        max-width:88%;
+        padding:10px 12px;
+        border-radius:12px;
+        font-size:13px;
+        line-height:1.5;
+        white-space:pre-wrap;
+        overflow-wrap:anywhere
+      }
+      .chat-message.user {
+        align-self:flex-end;
+        background:#e3f3ea
+      }
+      .chat-message.assistant {
+        align-self:flex-start;
+        background:#fff;
+        border:1px solid var(--line)
+      }
+      .chat-form {
+        display:flex;
+        gap:8px;
+        padding:10px;
+        border-top:1px solid var(--line)
+      }
+      .chat-form input {
+        flex:1;
+        min-width:0;
+        padding:10px;
+        border:1px solid var(--line);
+        border-radius:9px
+      }
+      .chat-status {
+        padding:4px 10px;
+        font-size:10px;
+        color:var(--muted);
+        border-top:1px solid var(--line)
+      }
+      @media(max-width:650px) {
+        .nav {
+          grid-template-columns:repeat(5,1fr)
+        }
+        .chat-launcher {
+          right:14px;
+          bottom:14px;
+          width:56px;
+          height:56px
+        }
+        .chat-panel {
+          right:10px;
+          bottom:80px;
+          width:calc(100vw - 20px);
+          height:min(68vh,560px)
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section id="auth" class="auth"><div class="auth-card"><div class="brand"><div class="logo">🌿</div><div><b>EcoSmart Carmen</b><small>ENERGÍA INTELIGENTE</small></div></div><h1 id="authTitle">Tu hogar, en perspectiva</h1><p id="authIntro" class="muted">Inicia sesión para ver el consumo de tus equipos.</p><form id="authForm" class="form"></form><div id="authError" class="error"></div><p class="muted"><span id="switchText">¿Primera vez aquí?</span> <button id="authSwitch" class="link" type="button">Crear cuenta</button></p><p class="notice">Prototipo local. Los datos se guardan en SQLite en esta computadora.</p></div></section>
+    <div id="app" class="app hidden"><aside class="sidebar"><div class="brand"><div class="logo">🌿</div><div><b>EcoSmart Carmen</b><small>ENERGÍA INTELIGENTE</small></div></div><div><div class="nav-label">HOGAR</div><nav class="nav"><button class="active" data-page="inicio">▦ Resumen</button><button data-page="equipos">⌁ Equipos</button><button data-page="historial">◷ Historial</button><button data-page="alertas">◉ Sugerencias</button><button data-page="configuracion">⚙ Integración</button></nav></div><div class="side-foot">Prototipo local · SQLite<br>ESP32 + PZEM-004T v3.0</div></aside>
+<main><header class="top"><div><div class="eyebrow" id="homeLabel">PANEL DEL HOGAR</div><h1 id="pageTitle">Resumen energético</h1><div id="welcome" class="sub">Consumo de tus equipos en un solo lugar.</div></div><div class="right"><span class="status">● Base local activa</span><div id="avatar" class="avatar">EC</div><span id="userName" class="sub"></span><button id="logout" class="btn ghost small">Salir</button></div></header>
+<section id="inicio" class="page active"><div class="grid"><article class="card"><div class="metric-head">Potencia total de la casa</div><div class="metric-value" id="totalPower">0 W</div><div class="metric-note">Suma de última lectura por equipo</div></article><article class="card"><div class="metric-head">Energía registrada hoy</div><div class="metric-value" id="totalEnergy">0 kWh</div><div class="metric-note">Último acumulado disponible por equipo</div></article><article class="card"><div class="metric-head">Equipos del hogar</div><div class="metric-value" id="deviceCount">0</div><div class="metric-note">Cada uno con su propio medidor</div></article><article class="card"><div class="metric-head">Sugerencias activas</div><div class="metric-value" id="alertCount">0</div><div class="metric-note">Análisis por tipo de equipo y consumo</div></article></div><div class="content"><article class="card"><div class="card-title"><div><h2>Consumo reciente del hogar</h2><p>Suma de lecturas por equipo</p></div><button class="btn secondary small" data-go="equipos">Ver equipos</button></div><div class="chart-wrap"><canvas id="chart"></canvas></div></article><article class="card"><div class="card-title"><div><h2>Sugerencias y alertas</h2><p>Orientación por equipo</p></div><span class="pill">CONSUMO</span></div><div id="homeAlerts"></div></article></div><article class="card" style="margin-top:12px"><div class="card-title"><div><h2 id="homeName">Equipos del hogar</h2><p>Última potencia conocida</p></div><button class="btn small" data-action="add-device">＋ Agregar equipo</button></div><div id="homeDevices" class="device-grid"></div></article></section>
+<section id="equipos" class="page"><article class="card"><div class="card-title"><div><h2>Mis equipos</h2><p>Agrega tantos medidores como tenga el hogar.</p></div><button class="btn" data-action="add-device">＋ Agregar equipo</button></div><div id="allDevices" class="device-grid"></div></article></section>
+<section id="historial" class="page"><article class="card"><div class="card-title"><div><h2>Historial de mediciones</h2><p>Lecturas individuales por dispositivo.</p></div><div class="toolbar"><select id="historyFilter" class="select"><option value="">Todos los equipos</option></select><button id="csv" class="btn secondary small">Exportar CSV</button></div></div><div class="table-wrap"><table><thead><tr><th>Fecha y hora</th><th>Equipo</th><th>V</th><th>A</th><th>W</th><th>kWh</th><th>Origen</th></tr></thead><tbody id="historyRows"></tbody></table></div><div id="historyEmpty" class="empty hidden">Sin lecturas. Agrega una lectura demo desde la ficha de un equipo.</div></article></section>
+<section id="alertas" class="page"><article class="card"><div class="card-title"><div><h2>Sugerencias de funcionamiento</h2><p id="aiDescription">Análisis del consumo según el tipo de equipo y sus lecturas.</p></div><span id="aiBadge" class="pill">ANÁLISIS LOCAL</span></div><div id="allAlerts"></div></article></section>
+<section id="configuracion" class="page"><article class="card"><div class="card-title"><div><h2>Conecta tus medidores</h2><p>Prepara cada equipo para registrar su consumo.</p></div><span class="pill">MEDICIÓN POR EQUIPO</span></div><p class="muted">Cada aparato debe tener un medidor asignado. La clave de acceso se encuentra en la ficha del equipo y permite asociar sus lecturas con tu hogar.</p><div class="device-grid"><div class="card"><div class="metric-head">1 · Registra el aparato</div><p class="notice">Agrega un equipo desde la sección Equipos e indica su tipo, nombre y ubicación.</p></div><div class="card"><div class="metric-head">2 · Guarda su clave</div><p class="notice">Abre la opción Clave ESP32 en la ficha correspondiente. Cada medidor tiene una clave propia.</p></div><div class="card"><div class="metric-head">3 · Revisa las lecturas</div><p class="notice">Cuando el medidor esté conectado, sus mediciones aparecerán en el resumen, las sugerencias y el historial de tu hogar.</p></div></div><p class="notice">Mientras no haya un medidor conectado, puedes usar Lectura demo en la ficha de un equipo para probar la interfaz. Las lecturas demo son ficticias.</p></article></section>
+ </main><button id="chatLauncher" class="chat-launcher" type="button" aria-label="Abrir asistente de ahorro" aria-expanded="false">💬</button><section id="chatPanel" class="chat-panel" aria-label="Asistente de ahorro energético"><header class="chat-header"><div><b>EcoSmart · Asistente IA</b><small id="chatIntro">Pregúntame sobre tu consumo o ahorro de energía</small></div><button id="chatClose" class="chat-close" type="button" aria-label="Cerrar chat">×</button></header><div id="chatLog" class="chat-log" aria-live="polite"><div class="chat-message assistant">¡Hola! Puedo revisar el consumo de tus equipos, sugerir formas de ahorrar y responder preguntas generales sobre energía. ¿Qué te gustaría saber?</div></div><div id="chatStatus" class="chat-status">Conectando con el asistente…</div><form id="chatForm" class="chat-form"><input id="chatInput" maxlength="1500" placeholder="Ej. ¿Qué equipo consume más?" autocomplete="off" required><button id="chatSend" class="btn">Enviar</button></form></section></div>
+    <div id="modalRoot"></div>
+    <div id="toast" class="toast hidden"></div>
+    <script>
+      var $ = function(s) {
+          return document.querySelector(s)
+        },
+        $$ = function(s) {
+          return Array.from(document.querySelectorAll(s))
+        },
+        user = null,
+        summary = null,
+        historyCache = [],
+        chatHistory = [];
+      function esc(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+          return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+          } [c]
+        })
+      }
+      var icons = {
+        "Refrigerador": "🧊",
+        "Aire acondicionado": "❄️",
+        "Microondas": "♨️",
+        "Ventilador": "🌀",
+        "Lavadora": "🫧",
+        "Televisión": "📺",
+        "Otro": "🔌"
+      };
+      async function api(path, opt) {
+        opt = opt || {};
+        var r = await fetch(path, {
+          method: opt.method || "GET",
+          headers: Object.assign({
+            "Content-Type": "application/json"
+          }, opt.headers || {}),
+          body: opt.body,
+          credentials: "same-origin"
+        });
+        var d = await r.json();
+        if (!r.ok) throw Error(d.error || "Error");
+        return d
+      }
+      var reg = false;
+      function authForm() {
+        var f = $("#authForm");
+        $("#authTitle").textContent = reg ? "Crea tu cuenta" : "Tu hogar, en perspectiva";
+        $("#authIntro").textContent = reg ? "Registra tu hogar para comenzar." : "Inicia sesión para ver los consumos.";
+        $("#switchText").textContent = reg ? "¿Ya tienes cuenta?" : "¿Primera vez aquí?";
+        $("#authSwitch").textContent = reg ? "Iniciar sesión" : "Crear cuenta";
+        $("#authError").textContent = "";
+        f.innerHTML = (reg ? '<div class="field"><label>Nombre</label><input name="name" required minlength="2"></div><div class="field"><label>Nombre del hogar</label><input name="home" value="Mi hogar" required></div>' : "") + '<div class="field"><label>Correo</label><input type="email" name="email" required></div><div class="field"><label>Contraseña (mínimo 8 caracteres)</label><input type="password" name="password" minlength="8" required></div><button class="btn">' + (reg ? "Crear cuenta y hogar" : "Iniciar sesión") + "</button>"
+      }
+      $("#authSwitch").onclick = function() {
+        reg = !reg;
+        authForm()
+      };
+      $("#authForm").onsubmit = async function(e) {
+        e.preventDefault();
+        try {
+          var d = await api(reg ? "/api/register" : "/api/login", {
+            method: "POST",
+            body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+          });
+          user = d.user;
+          showApp()
+        } catch (x) {
+          $("#authError").textContent = x.message
+        }
+      };
+      function showApp() {
+        if (!user) {
+          $("#auth").classList.remove("hidden");
+          $("#app").classList.add("hidden");
+          return
+        }
+        $("#auth").classList.add("hidden");
+        $("#app").classList.remove("hidden");
+        $("#userName").textContent = user.name;
+        $("#avatar").textContent = user.name.split(/\s+/).map(function(x) {
+          return x[0]
+        }).slice(0, 2).join("").toUpperCase();
+        refresh()
+      }
+      $("#logout").onclick = async function() {
+        await api("/api/logout", {
+          method: "POST",
+          body: "{}"
+        });
+        user = null;
+        showApp()
+      };
+      async function refresh() {
+        try {
+          summary = await api("/api/dashboard");
+          render();
+          await loadHistory();
+          await loadAlerts()
+        } catch (e) {
+          toast(e.message)
+        }
+      }
+      function fmt(n, d) {
+        return Number(n || 0).toLocaleString("es-MX", {
+          maximumFractionDigits: d || 0,
+          minimumFractionDigits: d || 0
+        })
+      }
+      function card(d) {
+        var p = d.latest_power,
+          ico = icons[d.category] || "🔌",
+          profile = d.voltage_profile === "dual" ? "127/220 V" : (d.voltage_profile === "custom" ? "Personalizado" : d.voltage_profile + " V");
+        var range = d.voltage_profile === "dual" ? "100–135 o 200–240" : fmt(d.min_voltage_v) + "–" + fmt(d.max_voltage_v);
+        return '<article class="card"><div>' + ico + '</div><div class="devname">' + esc(d.name) + '</div><div class="device-meta">' + esc(d.category) + ' · ' + esc(d.location || "Sin ubicación") + '</div><div class="device-power">' + (p == null ? "—" : fmt(p)) + ' <span class="unit">W</span></div>' +
+          '<div class="device-meta">Voltaje medido: ' + (d.latest_voltage == null ? "—" : fmt(d.latest_voltage, 1) + " V") + ' · Alimentación: ' + profile + ' · Rango: ' + range + ' V · Umbral: ' + fmt(d.max_power_w) + ' W</div>' +
+          '<div class="device-actions"><button class="btn secondary small" data-reading="' + d.id + '">＋ Lectura demo</button><button class="btn ghost small" data-key="' + d.id + '">Clave ESP32</button><button class="btn ghost small" data-edit="' + d.id + '">Editar</button><button class="btn ghost small" data-delete="' + d.id + '">Eliminar</button></div></article>'
+      }
+      function render() {
+        var ds = summary.devices || [];
+        $("#homeName").textContent = summary.home ? summary.home.name : "Equipos del hogar";
+        $("#homeLabel").textContent = (summary.home ? summary.home.name : "Mi hogar").toUpperCase();
+        $("#welcome").textContent = "Hola, " + user.name.split(" ")[0] + ". Consumo de tu hogar en un solo lugar.";
+        $("#totalPower").textContent = fmt(summary.totals.power_w) + " W";
+        $("#totalEnergy").textContent = fmt(summary.totals.energy_today_kwh, 2) + " kWh";
+        $("#deviceCount").textContent = ds.length;
+        $("#alertCount").textContent = (summary.alerts || []).length;
+        $("#aiBadge").textContent = summary.ai_enabled ? "OPENAI CONECTADO" : "ANÁLISIS LOCAL";
+        $("#aiDescription").textContent = summary.ai_enabled ? "OpenAI analiza las lecturas que superan el límite y el tipo de equipo." : "Configura OPENAI_API_KEY en el servidor para activar el análisis con IA; mientras tanto se generan sugerencias locales.";
+        $("#chatStatus").textContent = summary.ai_enabled ? "Conectado con OpenAI · Consulta basada en tus lecturas" : "Configura OPENAI_API_KEY en .env y reinicia el servidor para activar el chat.";
+        $("#homeDevices").innerHTML = ds.length ? ds.slice(0, 3).map(card).join("") : '<div class="empty">Agrega equipos para empezar a medir.</div>';
+        $("#allDevices").innerHTML = ds.length ? ds.map(card).join("") : '<div class="empty">Aún no hay equipos. Agrega refrigerador, aire acondicionado u otro aparato.</div>';
+        $("#historyFilter").innerHTML = '<option value="">Todos los equipos</option>' + ds.map(function(d) {
+          return '<option value="' + d.id + '">' + esc(d.name) + '</option>'
+        }).join("")
+      }
+      function alertHtml(a) {
+        return '<div class="alert ' + esc(a.severity) + '"><b>' + esc(a.title) + ' · ' + esc(a.device_name || "Equipo") + '</b><br>' + esc(a.detail) + '<br><b>Sugerencia:</b> ' + esc(a.suggestion) + '<br><button class="btn ghost small" data-resolve="' + a.id + '">Marcar revisada</button></div>'
+      }
+      function renderAlerts(a) {
+        var h = a.length ? a.map(alertHtml).join("") : '<div class="empty">Sin sugerencias activas. Se revisarán los umbrales al recibir lecturas.</div>';
+        $("#homeAlerts").innerHTML = h;
+        $("#allAlerts").innerHTML = h
+      }
+      async function loadAlerts() {
+        renderAlerts((await api("/api/alerts")).alerts)
+      }
+      async function loadHistory() {
+        if (!user) return;
+        var id = $("#historyFilter").value,
+          d = await api("/api/readings" + (id ? "?device_id=" + id : ""));
+        historyCache = d.readings;
+        $("#historyRows").innerHTML = historyCache.map(function(r) {
+          return "<tr><td>" + new Date(r.recorded_at).toLocaleString("es-MX") + "</td><td>" + esc(r.device_name) + "</td><td>" + fmt(r.voltage_v, 1) + "</td><td>" + fmt(r.current_a, 2) + "</td><td>" + fmt(r.power_w) + "</td><td>" + fmt(r.energy_kwh, 3) + "</td><td>" + esc(r.source) + "</td></tr>"
+        }).join("");
+        $("#historyEmpty").classList.toggle("hidden", historyCache.length > 0);
+        draw()
+      }
+      $("#historyFilter").onchange = loadHistory;
+      function draw() {
+        var c = $("#chart");
+        if (!c || !summary) return;
+        var r = c.getBoundingClientRect(),
+          q = window.devicePixelRatio || 1;
+        if (!r.width) return;
+        c.width = r.width * q;
+        c.height = r.height * q;
+        var x = c.getContext("2d");
+        x.scale(q, q);
+        var w = r.width,
+          h = r.height,
+          p = {
+            l: 40,
+            r: 8,
+            t: 10,
+            b: 20
+          },
+          vs = historyCache.slice(0, 35).reverse(),
+          sum = {};
+        vs.forEach(function(a) {
+          var k = a.recorded_at.slice(0, 16);
+          sum[k] = (sum[k] || 0) + Number(a.power_w)
+        });
+        var vals = Object.keys(sum).map(function(k) {
+            return sum[k]
+          }),
+          max = Math.max(100, ...vals) * 1.15;
+        x.font = "10px system-ui";
+        x.fillStyle = "#82948b";
+        x.strokeStyle = "#edf2ef";
+        for (var i = 0; i < 5; i++) {
+          var y = p.t + (h - p.t - p.b) * i / 4;
+          x.beginPath();
+          x.moveTo(p.l, y);
+          x.lineTo(w - p.r, y);
+          x.stroke();
+          x.fillText(fmt(max * (4 - i) / 4), 2, y + 3)
+        }
+        if (vals.length < 2) vals = [0, 0];
+        x.beginPath();
+        vals.forEach(function(v, i) {
+          var px = p.l + (w - p.l - p.r) * i / (vals.length - 1),
+            py = p.t + (h - p.t - p.b) * (1 - v / max);
+          i ? x.lineTo(px, py) : x.moveTo(px, py)
+        });
+        x.strokeStyle = "#16845d";
+        x.lineWidth = 2.5;
+        x.stroke()
+      }
+      function toast(t) {
+        var e = $("#toast");
+        e.textContent = t;
+        e.classList.remove("hidden");
+        setTimeout(function() {
+          e.classList.add("hidden")
+        }, 2800)
+      }
+      function modal(title, body) {
+        $("#modalRoot").innerHTML = '<div class="modal-back" data-close><div class="modal"><div class="modalhead"><h2>' + title + '</h2><button class="btn ghost small" data-close>✕</button></div>' + body + '</div></div>'
+      }
+      function categoryFields(selected, custom) {
+        return '<div class="field"><label>Tipo de equipo</label><select name="category" class="category-select">' + Object.keys(icons).map(function(x) {
+          return '<option ' + (x === selected ? 'selected' : '') + '>' + x + '</option>'
+        }).join("") + '</select></div><div class="field custom-category-field ' + (selected === "Otro" ? "" : "hidden") + '"><label>¿Qué tipo de equipo es?</label><input name="custom_category" value="' + esc(custom || "") + '" placeholder="Por ejemplo: bomba de agua, computadora" ' + (selected === "Otro" ? "required" : "") + '></div>'
+      }
+      function bindCategory(form) {
+        var select = form.querySelector('[name="category"]'),
+          field = form.querySelector('.custom-category-field'),
+          input = form.querySelector('[name="custom_category"]');
+        select.onchange = function() {
+          var show = select.value === "Otro";
+          field.classList.toggle("hidden", !show);
+          input.required = show
+        }
+      }
+      function parameterFields(power, low, high, profile) {
+        return '<div class="field"><label>Alimentación del equipo</label><select name="voltage_profile"><option value="127" ' + ((profile || "127") === "127" ? "selected" : "") + '>127 V · rango 110–135 V</option><option value="220" ' + (profile === "220" ? "selected" : "") + '>220 V · rango 200–240 V</option><option value="dual" ' + (profile === "dual" ? "selected" : "") + '>Dual 127/220 V</option><option value="custom" ' + (profile === "custom" ? "selected" : "") + '>Personalizado</option></select></div><div class="field"><label>Voltaje esperado mínimo (V)</label><input name="min_voltage_v" type="number" min="1" step="1" value="' + Number(low || 110) + '" required></div><div class="field"><label>Voltaje esperado máximo (V)</label><input name="max_voltage_v" type="number" min="1" step="1" value="' + Number(high || 135) + '" required></div><div class="field"><label>Límite de potencia para alerta (W)</label><input name="max_power_w" type="number" min="1" value="' + Number(power || 500) + '" required></div><p class="notice">El voltaje medido (V) no es el consumo: el consumo se muestra en W. Confirma alimentación y potencia con la placa o el manual; estos valores son editables.</p><button type="button" class="btn secondary small" data-suggest-parameters>Sugerir parámetros con IA</button>'
+      }
+      function bindVoltageProfile(form) {
+        var profile = form.querySelector('[name="voltage_profile"]'),
+          min = form.querySelector('[name="min_voltage_v"]'),
+          max = form.querySelector('[name="max_voltage_v"]');
+        profile.onchange = function() {
+          var ranges = {
+            "127": [110, 135],
+            "220": [200, 240],
+            "dual": [100, 240]
+          };
+          if (ranges[profile.value]) {
+            min.value = ranges[profile.value][0];
+            max.value = ranges[profile.value][1]
+          }
+        };
+        [min, max].forEach(function(input) {
+          input.oninput = function() {
+            profile.value = "custom"
+          }
+        })
+      }
+      function bindSmartFill(form) {
+        form.querySelector('[data-suggest-parameters]').onclick = async function() {
+          var field = function(n) {
+              return form.querySelector('[name="' + n + '"]')
+            },
+            name = field("name").value.trim(),
+            category = field("category").value === "Otro" ? field("custom_category").value.trim() : field("category").value,
+            button = this;
+          if (!name) {
+            toast("Escribe primero el nombre del equipo.");
+            field("name").focus();
+            return
+          }
+          if (!category) {
+            toast("Indica el tipo de equipo.");
+            field("custom_category").focus();
+            return
+          }
+          button.disabled = true;
+          button.textContent = "Consultando IA…";
+          try {
+            var p = await api("/api/device-parameters", {
+              method: "POST",
+              body: JSON.stringify({
+                name: name,
+                category: category,
+                voltage_profile: field("voltage_profile").value,
+                min_voltage_v: field("min_voltage_v").value,
+                max_voltage_v: field("max_voltage_v").value
+              })
+            });
+            field("min_voltage_v").value = Math.round(p.min_voltage_v);
+            field("max_voltage_v").value = Math.round(p.max_voltage_v);
+            field("max_power_w").value = Math.round(p.max_power_w);
+            toast("Parámetros sugeridos por IA: " + p.rationale)
+          } catch (e) {
+            toast(e.message)
+          } finally {
+            button.disabled = false;
+            button.textContent = "Sugerir parámetros con IA"
+          }
+        }
+      }
+      function addDevice() {
+        modal("Agregar equipo", '<form id="deviceForm" class="form"><div class="field"><label>Nombre</label><input name="name" placeholder="Clima recámara" required></div>' + categoryFields("Refrigerador", "") + '<div class="field"><label>Ubicación</label><input name="location" placeholder="Cocina"></div>' + parameterFields(500, 110, 135, "127") + '<button class="btn">Guardar equipo</button></form>');
+        bindCategory($("#deviceForm"));
+        bindVoltageProfile($("#deviceForm"));
+        bindSmartFill($("#deviceForm"));
+        $("#deviceForm").onsubmit = async function(e) {
+          e.preventDefault();
+          try {
+            var d = await api("/api/devices", {
+              method: "POST",
+              body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+            });
+            close();
+            await refresh();
+            modal("Equipo agregado", '<p class="muted">Guarda la clave para configurar este medidor.</p><div class="keybox">' + esc(d.device.ingest_key) + '</div><p class="notice">No compartas la clave; autoriza mediciones de este equipo.</p><button data-close class="btn">Listo</button>')
+          } catch (x) {
+            toast(x.message)
+          }
+        }
+      }
+      function close() {
+        $("#modalRoot").innerHTML = ""
+      }
+      async function demo(id) {
+        var d = summary.devices.find(function(a) {
+            return a.id === id
+          }),
+          p = Math.round(Math.max(50, d.max_power_w * (.90 + Math.random() * .30))),
+          v = d.voltage_profile === "220" ? 220 : (d.voltage_profile === "dual" ? (Math.random() < .5 ? 127 : 220) : (d.voltage_profile === "custom" ? (Number(d.min_voltage_v) + Number(d.max_voltage_v)) / 2 : 127));
+        try {
+          await api("/api/readings", {
+            method: "POST",
+            body: JSON.stringify({
+              device_id: id,
+              voltage_v: v,
+              current_a: +(p / v).toFixed(2),
+              power_w: p,
+              energy_kwh: +(Math.random() * .08).toFixed(3),
+              frequency_hz: 60,
+              power_factor: .96
+            })
+          });
+          await refresh();
+          toast("Lectura demo guardada")
+        } catch (e) {
+          toast(e.message)
+        }
+      }
+      function editDevice(id) {
+        var d = summary.devices.find(function(x) {
+            return x.id === id
+          }),
+          known = Object.keys(icons).filter(function(x) {
+            return x !== "Otro"
+          }).includes(d.category),
+          selected = known ? d.category : "Otro";
+        modal("Editar equipo", '<form id="editForm" class="form"><div class="field"><label>Nombre</label><input name="name" required value="' + esc(d.name) + '"></div>' + categoryFields(selected, known ? "" : d.category) + '<div class="field"><label>Ubicación</label><input name="location" value="' + esc(d.location || "") + '"></div>' + parameterFields(d.max_power_w, d.min_voltage_v, d.max_voltage_v, d.voltage_profile || "custom") + '<button class="btn">Guardar cambios</button></form>');
+        bindCategory($("#editForm"));
+        bindVoltageProfile($("#editForm"));
+        bindSmartFill($("#editForm"));
+        $("#editForm").onsubmit = async function(e) {
+          e.preventDefault();
+          try {
+            await api("/api/devices/" + id, {
+              method: "PATCH",
+              body: JSON.stringify(Object.fromEntries(new FormData(e.target)))
+            });
+            close();
+            await refresh();
+            toast("Equipo actualizado")
+          } catch (x) {
+            toast(x.message)
+          }
+        }
+      }
+      function keyShow(id, newKey) {
+        var d = summary.devices.find(function(x) {
+          return x.id === id
+        });
+        var key = newKey || d.ingest_key;
+        modal("Clave · " + esc(d.name), '<p class="muted">Esta clave autoriza el envío de lecturas para este equipo. Si la compartiste, genera una nueva.</p><div class="keybox">' + esc(key) + '</div><div class="device-actions"><button class="btn secondary small" data-rotate-key="' + id + '">Generar otra clave</button><button class="btn ghost small" data-close>Cerrar</button></div>')
+      }
+      function renderChat() {
+        var log = $("#chatLog");
+        log.innerHTML = '<div class="chat-message assistant">¡Hola! Puedo revisar el consumo de tus equipos, sugerir formas de ahorrar y responder preguntas generales sobre energía. ¿Qué te gustaría saber?</div>';
+        chatHistory.forEach(function(m) {
+          var bubble = document.createElement("div");
+          bubble.className = "chat-message " + m.role;
+          bubble.textContent = m.content;
+          log.appendChild(bubble)
+        });
+        log.scrollTop = log.scrollHeight
+      }
+      $("#chatForm").onsubmit = async function(e) {
+        e.preventDefault();
+        var input = $("#chatInput"),
+          button = $("#chatSend"),
+          message = input.value.trim();
+        if (!message) return;
+        var previous = chatHistory.slice(-8);
+        chatHistory.push({
+          role: "user",
+          content: message
+        });
+        renderChat();
+        input.value = "";
+        button.disabled = true;
+        button.textContent = "Pensando…";
+        try {
+          var result = await api("/api/chat", {
+            method: "POST",
+            body: JSON.stringify({
+              message: message,
+              history: previous
+            })
+          });
+          chatHistory.push({
+            role: "assistant",
+            content: result.reply
+          })
+        } catch (error) {
+          chatHistory.push({
+            role: "assistant",
+            content: error.message
+          })
+        } finally {
+          renderChat();
+          button.disabled = false;
+          button.textContent = "Enviar";
+          input.focus()
+        }
+      };
+      function toggleChat(force) {
+        var panel = $("#chatPanel"),
+          open = typeof force === "boolean" ? force : !panel.classList.contains("open");
+        panel.classList.toggle("open", open);
+        $("#chatLauncher").setAttribute("aria-expanded", String(open));
+        if (open) {
+          renderChat();
+          $("#chatInput").focus()
+        }
+      }
+      $("#chatLauncher").onclick = function() {
+        toggleChat()
+      };
+      $("#chatClose").onclick = function() {
+        toggleChat(false)
+      };
+      document.addEventListener("keydown", function(e) {
+        if (e.key === "Escape") toggleChat(false)
+      });
+      function navigate(id) {
+        $$(".nav button").forEach(function(b) {
+          b.classList.toggle("active", b.dataset.page === id)
+        });
+        $$(".page").forEach(function(p) {
+          p.classList.toggle("active", p.id === id)
+        });
+        $("#pageTitle").textContent = ({
+          inicio: "Resumen energético",
+          equipos: "Equipos de tu hogar",
+          historial: "Historial de mediciones",
+          alertas: "Sugerencias de funcionamiento",
+          configuracion: "Integración de medidores"
+        })[id];
+        if (id === "historial") loadHistory();
+        if (id === "alertas") loadAlerts();
+        draw()
+      }
+      $$(".nav button").forEach(function(b) {
+        b.onclick = function() {
+          navigate(b.dataset.page)
+        }
+      });
+      document.addEventListener("click", async function(e) {
+        var t = e.target.closest("button");
+        if (!t) return;
+        if (t.dataset.go) navigate(t.dataset.go);
+        if (t.dataset.action === "add-device") addDevice();
+        if (t.dataset.reading) demo(Number(t.dataset.reading));
+        if (t.dataset.key) keyShow(Number(t.dataset.key));
+        if (t.dataset.edit) editDevice(Number(t.dataset.edit));
+        if (t.dataset.delete && confirm("¿Eliminar este equipo y todas sus lecturas y sugerencias? Esta acción no se puede deshacer.")) {
+          try {
+            await api("/api/devices/" + t.dataset.delete, {
+              method: "DELETE"
+            });
+            await refresh();
+            toast("Equipo eliminado")
+          } catch (x) {
+            toast(x.message)
+          }
+        }
+        if (t.dataset.rotateKey) {
+          try {
+            var z = await api("/api/devices/" + t.dataset.rotateKey + "/key", {
+              method: "PATCH",
+              body: "{}"
+            });
+            await refresh();
+            keyShow(Number(t.dataset.rotateKey), z.ingest_key)
+          } catch (x) {
+            toast(x.message)
+          }
+        }
+        if (t.hasAttribute("data-close")) close();
+        if (t.dataset.resolve) {
+          await api("/api/alerts/" + t.dataset.resolve + "/resolve", {
+            method: "PATCH",
+            body: "{}"
+          });
+          await refresh()
+        }
+      });
+      $("#csv").onclick = function() {
+        var lines = ["Fecha,Equipo,Voltaje V,Corriente A,Potencia W,Energía kWh,Origen"].concat(historyCache.map(function(r) {
+          return [r.recorded_at, r.device_name, r.voltage_v, r.current_a, r.power_w, r.energy_kwh, r.source].map(function(v) {
+            return '"' + String(v).replaceAll('"', '""') + '"'
+          }).join(",")
+        }));
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\ufeff" + lines.join("\r\n")], {
+          type: "text/csv"
+        }));
+        a.download = "historial-ecosmart.csv";
+        a.click();
+        URL.revokeObjectURL(a.href)
+      };
+      $$("[data-go]").forEach(function(b) {
+        b.onclick = function() {
+          navigate(b.dataset.go)
+        }
+      });
+      window.addEventListener("resize", draw);
+      authForm();
+      api("/api/session").then(function(d) {
+        user = d.user;
+        showApp()
+      }).catch(showApp);
+      setInterval(function() {
+        if (user) refresh()
+      }, 30000);
+    </script>
+  </body>
+</html>
