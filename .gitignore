@@ -1,7 +1,14 @@
 .env
 .env.*
 !.env.example
+.venv/
+venv/
+ecosmart.db
+*.db
+*.sqlite
+*.sqlite3
 __pycache__/
 *.py[cod]
-ecosmart.db-shm
-ecosmart.db-wal
+.pytest_cache/
+.ruff_cache/
+.DS_Store

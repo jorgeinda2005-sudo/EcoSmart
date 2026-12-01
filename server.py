@@ -1,5 +1,3 @@
-"""EcoSmart Carmen local prototype server (Python standard library only)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -18,8 +16,9 @@ from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parent
 DB_PATH = Path(os.environ.get("ECOSMART_DB", ROOT / "ecosmart.db"))
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 HOST = os.environ.get("ECOSMART_HOST", "0.0.0.0")
-PORT = int(os.environ.get("ECOSMART_PORT", "8000"))
+PORT = int(os.environ.get("PORT", os.environ.get("ECOSMART_PORT", "8000")))
 
 
 def load_env_file(path: Path) -> None:
@@ -39,6 +38,7 @@ def load_env_file(path: Path) -> None:
 
 
 load_env_file(ROOT / ".env")
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "").strip()
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
 
@@ -97,6 +97,26 @@ def response_output_text(data: dict) -> str:
 
 @contextmanager
 def db():
+    if DATABASE_URL:
+        try:
+            import psycopg
+            from psycopg.rows import dict_row
+        except ImportError as exc:
+            raise RuntimeError("Instala las dependencias de requirements.txt.") from exc
+        conn = psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+        try:
+            class PostgresAdapter:
+                def execute(self, statement, parameters=()):
+                    return conn.execute(statement.replace("?", "%s"), parameters)
+
+            yield PostgresAdapter()
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+        return
     conn = sqlite3.connect(DB_PATH, timeout=15)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -111,6 +131,9 @@ def db():
 
 
 def init_db() -> None:
+    if DATABASE_URL:
+        # PostgreSQL tables are created by applying supabase/schema.sql in Supabase.
+        return
     with db() as c:
         c.executescript("""
         PRAGMA journal_mode = WAL;
@@ -179,7 +202,7 @@ def check_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(actual, expected)
 
 
-def public_user(row: sqlite3.Row) -> dict:
+def public_user(row: dict) -> dict:
     return {"id": row["id"], "name": row["name"], "email": row["email"]}
 
 
@@ -480,6 +503,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(content)
             return
+        if path == "/health":
+            return self.send_json(200, {"ok": True})
         if path == "/api/session":
             user = self.session_user()
             return self.send_json(200, {"user": public_user(user) if user else None})
@@ -724,16 +749,18 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with db() as c:
                 cur = c.execute(
-                    "INSERT INTO users(name,email,password_hash,created_at) VALUES(?,?,?,?)",
+                    "INSERT INTO users(name,email,password_hash,created_at) VALUES(?,?,?,?) RETURNING id",
                     (name, email, password_hash(password), now_iso()),
                 )
-                uid = cur.lastrowid
+                uid = cur.fetchone()["id"]
                 c.execute(
                     "INSERT INTO homes(user_id,name,created_at) VALUES(?,?,?)",
                     (uid, home, now_iso()),
                 )
                 user = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
-        except sqlite3.IntegrityError:
+        except Exception as exc:
+            if not isinstance(exc, sqlite3.IntegrityError) and exc.__class__.__name__ != "UniqueViolation":
+                raise
             raise ValueError("Ya existe una cuenta con ese correo.")
         return self.create_session(user)
 
@@ -764,7 +791,8 @@ class Handler(BaseHTTPRequestHandler):
             [
                 (
                     "Set-Cookie",
-                    f"eco_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=1209600",
+                    f"eco_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=1209600"
+                    + ("; Secure" if os.environ.get("RENDER") else ""),
                 )
             ],
         )
@@ -788,7 +816,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(
             200,
             {"ok": True},
-            [("Set-Cookie", "eco_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0")],
+            [("Set-Cookie", "eco_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" + ("; Secure" if os.environ.get("RENDER") else ""))],
         )
 
     def home_id(self, c, uid):
@@ -818,7 +846,7 @@ class Handler(BaseHTTPRequestHandler):
             home_id = self.home_id(c, uid)
             key = secrets.token_urlsafe(24)
             cur = c.execute(
-                "INSERT INTO devices(home_id,name,category,location,ingest_key,max_power_w,min_voltage_v,max_voltage_v,voltage_profile,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO devices(home_id,name,category,location,ingest_key,max_power_w,min_voltage_v,max_voltage_v,voltage_profile,created_at) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING id",
                 (
                     home_id,
                     name,
@@ -832,7 +860,7 @@ class Handler(BaseHTTPRequestHandler):
                     now_iso(),
                 ),
             )
-            device_id = cur.lastrowid
+            device_id = cur.fetchone()["id"]
             row = c.execute("SELECT * FROM devices WHERE id=?", (device_id,)).fetchone()
         return self.send_json(201, {"device": dict(row)})
 
@@ -860,7 +888,7 @@ class Handler(BaseHTTPRequestHandler):
             if not device:
                 raise ValueError("Equipo inexistente o inactivo.")
             cur = c.execute(
-                "INSERT INTO readings(device_id,voltage_v,current_a,power_w,energy_kwh,frequency_hz,power_factor,recorded_at,source) VALUES(?,?,?,?,?,?,?,?,?)",
+                "INSERT INTO readings(device_id,voltage_v,current_a,power_w,energy_kwh,frequency_hz,power_factor,recorded_at,source) VALUES(?,?,?,?,?,?,?,?,?) RETURNING id",
                 (
                     device_id,
                     voltage,
@@ -873,6 +901,7 @@ class Handler(BaseHTTPRequestHandler):
                     source,
                 ),
             )
+            reading_id = cur.fetchone()["id"]
             rows = c.execute(
                 "SELECT * FROM readings WHERE device_id=? ORDER BY recorded_at DESC LIMIT 3",
                 (device_id,),
@@ -893,7 +922,7 @@ class Handler(BaseHTTPRequestHandler):
                     c.execute(
                         "UPDATE alerts SET reading_id=?,detail=?,suggestion=?,created_at=? WHERE id=?",
                         (
-                            cur.lastrowid,
+                            reading_id,
                             item["detail"],
                             item["suggestion"],
                             recorded,
@@ -905,7 +934,7 @@ class Handler(BaseHTTPRequestHandler):
                         "INSERT INTO alerts(device_id,reading_id,severity,title,detail,suggestion,created_at) VALUES(?,?,?,?,?,?,?)",
                         (
                             device_id,
-                            cur.lastrowid,
+                            reading_id,
                             item["severity"],
                             item["title"],
                             item["detail"],
@@ -923,7 +952,7 @@ class Handler(BaseHTTPRequestHandler):
                     "UPDATE alerts SET resolved_at=? WHERE device_id=? AND resolved_at IS NULL",
                     (recorded, device_id),
                 )
-        return self.send_json(201, {"ok": True, "reading_id": cur.lastrowid})
+        return self.send_json(201, {"ok": True, "reading_id": reading_id})
 
     def ingest(self, data: dict):
         auth = self.headers.get("Authorization", "")
