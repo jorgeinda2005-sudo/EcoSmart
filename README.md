@@ -2,6 +2,16 @@
 
 Aplicación web en Python para registrar equipos eléctricos, lecturas, alertas y consumo del hogar.
 
+## Mapa del código
+
+- `EcoSmart_Carmen_interfaz.html`: estructura, estilos y JavaScript del navegador. Las solicitudes usan rutas `/api/*`.
+- `server.py`: servidor HTTP, autenticación, reglas de consumo, integración opcional con OpenAI y acceso a datos.
+- `supabase/schema.sql`: tablas PostgreSQL de cuentas, hogares, equipos, lecturas, alertas y sesiones.
+- `render.yaml`: servicio web, comandos de instalación y variables que se configuran en Render.
+- `requirements.txt`: dependencias externas de Python.
+
+El recorrido de registro es: formulario HTML → `POST /api/register` → creación de cuenta y hogar → sesión en cookie → carga de `/api/dashboard`.
+
 ## Ejecutar localmente
 
 Requiere Python 3.10 o posterior.

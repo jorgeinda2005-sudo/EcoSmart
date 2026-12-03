@@ -1,1 +1,2 @@
+# Controlador PostgreSQL usado cuando DATABASE_URL está configurado.
 psycopg[binary]>=3.2,<4

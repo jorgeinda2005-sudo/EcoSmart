@@ -1,3 +1,9 @@
+"""Servidor HTTP de EcoSmart para cuentas, equipos y lecturas eléctricas.
+
+Usa SQLite localmente o PostgreSQL mediante DATABASE_URL en el despliegue.
+La interfaz HTML se sirve desde este mismo proceso.
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -6,6 +12,7 @@ import json
 import os
 import secrets
 import sqlite3
+import traceback
 import urllib.error
 import urllib.request
 from contextlib import contextmanager
@@ -22,7 +29,7 @@ PORT = int(os.environ.get("PORT", os.environ.get("ECOSMART_PORT", "8000")))
 
 
 def load_env_file(path: Path) -> None:
-    """Load simple KEY=VALUE entries without overriding the process environment."""
+    """Carga pares KEY=VALUE sin reemplazar variables del proceso."""
     if not path.is_file():
         return
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -44,10 +51,12 @@ OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
 
 
 def now_iso() -> str:
+    """Devuelve la hora actual en UTC con formato ISO."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 def openai_response(payload: dict, timeout: int = 18) -> dict:
+    """Envía una solicitud a la API de respuestas de OpenAI."""
     request = urllib.request.Request(
         "https://api.openai.com/v1/responses",
         data=json.dumps(payload).encode("utf-8"),
@@ -84,6 +93,7 @@ def openai_response(payload: dict, timeout: int = 18) -> dict:
 
 
 def response_output_text(data: dict) -> str:
+    """Extrae el texto generado de la respuesta de OpenAI."""
     text = "".join(
         part.get("text", "")
         for item in data.get("output", [])
@@ -97,6 +107,7 @@ def response_output_text(data: dict) -> str:
 
 @contextmanager
 def db():
+    """Abre una conexión y confirma o revierte la transacción al salir."""
     if DATABASE_URL:
         try:
             import psycopg
@@ -131,8 +142,9 @@ def db():
 
 
 def init_db() -> None:
+    """Crea el esquema local; en PostgreSQL el esquema se aplica desde SQL."""
     if DATABASE_URL:
-        # PostgreSQL tables are created by applying supabase/schema.sql in Supabase.
+        # Las tablas PostgreSQL se crean ejecutando supabase/schema.sql en Supabase.
         return
     with db() as c:
         c.executescript("""
@@ -189,12 +201,14 @@ def init_db() -> None:
 
 
 def password_hash(password: str, salt: bytes | None = None) -> str:
+    """Genera un hash PBKDF2 con sal aleatoria para una contraseña."""
     salt = salt or secrets.token_bytes(16)
     digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 240_000)
     return salt.hex() + "$" + digest.hex()
 
 
 def check_password(password: str, stored: str) -> bool:
+    """Compara una contraseña con el hash y la sal almacenados."""
     salt_hex, expected = stored.split("$", 1)
     actual = hashlib.pbkdf2_hmac(
         "sha256", password.encode(), bytes.fromhex(salt_hex), 240_000
@@ -203,12 +217,14 @@ def check_password(password: str, stored: str) -> bool:
 
 
 def public_user(row: dict) -> dict:
+    """Devuelve los campos de usuario que se pueden exponer al navegador."""
     return {"id": row["id"], "name": row["name"], "email": row["email"]}
 
 
 def suggestions_for(
     device: sqlite3.Row, readings: list[sqlite3.Row], power: float
 ) -> list[dict]:
+    """Crea alertas locales a partir de potencia, voltaje y lecturas recientes."""
     result = []
     category = device["category"].lower()
     limit = float(device["max_power_w"])
@@ -269,7 +285,7 @@ def suggestions_for(
 def ai_over_limit_suggestion(
     device: sqlite3.Row, readings: list[sqlite3.Row], power: float
 ) -> dict:
-    """Ask OpenAI for equipment-specific advice; retain a useful local fallback."""
+    """Solicita consejos a OpenAI o devuelve una recomendación local."""
     limit = float(device["max_power_w"])
     fallback = {
         "severity": "warning",
@@ -325,6 +341,7 @@ def ai_over_limit_suggestion(
 
 
 def voltage_bounds(profile: str, low: float, high: float) -> tuple[float, float]:
+    """Resuelve el rango permitido según el perfil eléctrico seleccionado."""
     defaults = {"127": (110.0, 135.0), "220": (200.0, 240.0), "dual": (100.0, 240.0)}
     if profile in defaults:
         return defaults[profile]
@@ -338,6 +355,7 @@ def voltage_bounds(profile: str, low: float, high: float) -> tuple[float, float]
 def suggest_device_parameters(
     name: str, category: str, profile: str, min_voltage: float, max_voltage: float
 ) -> dict:
+    """Pide a OpenAI una potencia inicial y conserva el rango de voltaje elegido."""
     if not OPENAI_API_KEY:
         raise ValueError("Configura OPENAI_API_KEY para usar el llenado inteligente.")
     payload = {
@@ -388,6 +406,7 @@ def suggest_device_parameters(
 
 
 def ai_chat_response(user_id: int, message: str, history: list) -> str:
+    """Responde al chat con contexto limitado a los datos del usuario."""
     if not OPENAI_API_KEY:
         raise ValueError(
             "Configura OPENAI_API_KEY en .env y reinicia el servidor para usar el chatbot."
@@ -442,14 +461,18 @@ def ai_chat_response(user_id: int, message: str, history: list) -> str:
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Atiende la interfaz web y las rutas JSON de la aplicación."""
+
     server_version = "EcoSmartLocal/1.0"
 
     def log_message(self, fmt, *args):
+        """Envía el registro HTTP al flujo de logs del proceso."""
         print("%s - %s" % (self.address_string(), fmt % args))
 
     def send_json(
         self, status: int, value: dict, extra: list[tuple[str, str]] | None = None
     ):
+        """Responde con JSON, estado HTTP y encabezados opcionales."""
         body = json.dumps(value, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -461,12 +484,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def body(self) -> dict:
+        """Lee y decodifica el objeto JSON de la solicitud."""
         length = int(self.headers.get("Content-Length", "0"))
         if length > 100_000:
             raise ValueError("Solicitud demasiado grande")
         return json.loads(self.rfile.read(length) or b"{}")
 
     def session_user(self):
+        """Busca al usuario asociado con la cookie de sesión vigente."""
         cookie = self.headers.get("Cookie", "")
         token = next(
             (
@@ -487,6 +512,7 @@ class Handler(BaseHTTPRequestHandler):
             return row
 
     def require_user(self):
+        """Exige una sesión válida y responde 401 si no existe."""
         user = self.session_user()
         if not user:
             self.send_json(401, {"error": "Inicia sesión para continuar."})
@@ -494,6 +520,7 @@ class Handler(BaseHTTPRequestHandler):
         return user
 
     def do_GET(self):
+        """Sirve la interfaz y procesa consultas de sesión y datos."""
         path = urlparse(self.path).path
         if path == "/" or path == "/index.html":
             content = (ROOT / "EcoSmart_Carmen_interfaz.html").read_bytes()
@@ -537,6 +564,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "Ruta no encontrada."})
 
     def dashboard(self, user_id: int):
+        """Construye el resumen del hogar, sus equipos y alertas activas."""
         with db() as c:
             homes = c.execute(
                 "SELECT * FROM homes WHERE user_id=? ORDER BY id", (user_id,)
@@ -581,6 +609,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def do_POST(self):
+        """Procesa registro, acceso, lecturas, equipos y solicitudes de IA."""
         path = urlparse(self.path).path
         try:
             data = self.body()
@@ -626,8 +655,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(404, {"error": "Ruta no encontrada."})
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
             return self.send_json(400, {"error": str(exc) or "Datos inválidos."})
+        except Exception:
+            print(f"Error interno al procesar {path}:")
+            traceback.print_exc()
+            return self.send_json(
+                500,
+                {"error": "Error interno del servidor. Revisa los logs de Render."},
+            )
 
     def do_PATCH(self):
+        """Actualiza equipos, claves de medidor o estado de una alerta."""
         path = urlparse(self.path).path
         user = self.require_user()
         if not user:
@@ -719,6 +756,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(404, {"error": "Ruta no encontrada."})
 
     def do_DELETE(self):
+        """Elimina un equipo propio y sus datos relacionados."""
         path = urlparse(self.path).path
         user = self.require_user()
         if not user:
@@ -738,6 +776,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"ok": True})
 
     def register(self, data: dict):
+        """Crea una cuenta, su hogar inicial y una sesión autenticada."""
         name = str(data.get("name", "")).strip()
         email = str(data.get("email", "")).strip().lower()
         password = str(data.get("password", ""))
@@ -747,6 +786,9 @@ class Handler(BaseHTTPRequestHandler):
                 "Ingresa nombre, correo válido y contraseña de al menos 8 caracteres."
             )
         try:
+            token = secrets.token_urlsafe(32)
+            digest = hashlib.sha256(token.encode()).hexdigest()
+            expiry = datetime.now(timezone.utc) + timedelta(days=14)
             with db() as c:
                 cur = c.execute(
                     "INSERT INTO users(name,email,password_hash,created_at) VALUES(?,?,?,?) RETURNING id",
@@ -758,13 +800,18 @@ class Handler(BaseHTTPRequestHandler):
                     (uid, home, now_iso()),
                 )
                 user = c.execute("SELECT * FROM users WHERE id=?", (uid,)).fetchone()
+                c.execute(
+                    "INSERT INTO sessions VALUES(?,?,?,?)",
+                    (digest, uid, expiry.isoformat(timespec="seconds"), now_iso()),
+                )
         except Exception as exc:
             if not isinstance(exc, sqlite3.IntegrityError) and exc.__class__.__name__ != "UniqueViolation":
                 raise
             raise ValueError("Ya existe una cuenta con ese correo.")
-        return self.create_session(user)
+        return self.session_response(user, token)
 
     def login(self, data: dict):
+        """Valida las credenciales y abre una nueva sesión."""
         with db() as c:
             user = c.execute(
                 "SELECT * FROM users WHERE email=?",
@@ -777,6 +824,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.create_session(user)
 
     def create_session(self, user):
+        """Guarda el hash del token y entrega la cookie de sesión."""
         token = secrets.token_urlsafe(32)
         digest = hashlib.sha256(token.encode()).hexdigest()
         expiry = datetime.now(timezone.utc) + timedelta(days=14)
@@ -785,6 +833,10 @@ class Handler(BaseHTTPRequestHandler):
                 "INSERT INTO sessions VALUES(?,?,?,?)",
                 (digest, user["id"], expiry.isoformat(timespec="seconds"), now_iso()),
             )
+        return self.session_response(user, token)
+
+    def session_response(self, user, token):
+        """Devuelve la cuenta y establece la cookie de sesión."""
         return self.send_json(
             200,
             {"user": public_user(user)},
@@ -798,6 +850,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def logout(self):
+        """Invalida la sesión actual y borra su cookie del navegador."""
         cookie = self.headers.get("Cookie", "")
         token = next(
             (
@@ -820,6 +873,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def home_id(self, c, uid):
+        """Obtiene el hogar inicial de una cuenta."""
         row = c.execute(
             "SELECT id FROM homes WHERE user_id=? ORDER BY id LIMIT 1", (uid,)
         ).fetchone()
@@ -828,6 +882,7 @@ class Handler(BaseHTTPRequestHandler):
         return row["id"]
 
     def add_device(self, uid: int, data: dict):
+        """Valida y registra un equipo con una clave única para su medidor."""
         name = str(data.get("name", "")).strip()
         category = str(data.get("category", "Otro")).strip()
         location = str(data.get("location", "")).strip()
@@ -867,6 +922,7 @@ class Handler(BaseHTTPRequestHandler):
     def add_reading(
         self, uid: int, data: dict, source: str, device_id_override: int | None = None
     ):
+        """Guarda una medición, evalúa alertas y actualiza las existentes."""
         device_id = device_id_override or int(data.get("device_id", 0))
         voltage = float(data.get("voltage_v", 0))
         current = float(data.get("current_a", 0))
@@ -955,6 +1011,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(201, {"ok": True, "reading_id": reading_id})
 
     def ingest(self, data: dict):
+        """Autentica un medidor mediante su clave y recibe su lectura."""
         auth = self.headers.get("Authorization", "")
         key = auth.removeprefix("Bearer ").strip() or str(data.pop("device_key", ""))
         with db() as c:
@@ -966,6 +1023,7 @@ class Handler(BaseHTTPRequestHandler):
         return self.add_reading_for_ingest(device["id"], device["home_id"], data)
 
     def add_reading_for_ingest(self, device_id, home_id, data):
+        """Asocia una lectura del medidor con el usuario dueño del hogar."""
         with db() as c:
             uid = c.execute(
                 "SELECT user_id FROM homes WHERE id=?", (home_id,)
@@ -974,6 +1032,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    # Prepara la base local y arranca el servidor HTTP concurrente.
     init_db()
     print(f"EcoSmart Carmen disponible en http://localhost:{PORT}")
     if HOST == "0.0.0.0":

@@ -1,4 +1,5 @@
 services:
+  # Servicio web Python configurado a partir de este archivo por Render.
   - type: web
     name: ecosmart-carmen
     runtime: python
@@ -7,8 +8,10 @@ services:
     startCommand: python server.py
     healthCheckPath: /health
     envVars:
+      # Secreto: URI PostgreSQL del pooler de Supabase.
       - key: DATABASE_URL
         sync: false
+      # Opcional: habilita las funciones de inteligencia artificial.
       - key: OPENAI_API_KEY
         sync: false
       - key: OPENAI_MODEL

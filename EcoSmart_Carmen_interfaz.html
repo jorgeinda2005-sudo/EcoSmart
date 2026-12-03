@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>EcoSmart Carmen</title>
+    <!-- Variables visuales y estilos de la aplicación. -->
     <style>
       :root {
         --bg:#f3f7f5;
@@ -571,6 +572,7 @@
     </style>
   </head>
   <body>
+    <!-- Estructura visual: acceso, panel, secciones, chat, modales y avisos. -->
     <section id="auth" class="auth"><div class="auth-card"><div class="brand"><div class="logo">🌿</div><div><b>EcoSmart Carmen</b><small>ENERGÍA INTELIGENTE</small></div></div><h1 id="authTitle">Tu hogar, en perspectiva</h1><p id="authIntro" class="muted">Inicia sesión para ver el consumo de tus equipos.</p><form id="authForm" class="form"></form><div id="authError" class="error"></div><p class="muted"><span id="switchText">¿Primera vez aquí?</span> <button id="authSwitch" class="link" type="button">Crear cuenta</button></p><p class="notice">Prototipo local. Los datos se guardan en SQLite en esta computadora.</p></div></section>
     <div id="app" class="app hidden"><aside class="sidebar"><div class="brand"><div class="logo">🌿</div><div><b>EcoSmart Carmen</b><small>ENERGÍA INTELIGENTE</small></div></div><div><div class="nav-label">HOGAR</div><nav class="nav"><button class="active" data-page="inicio">▦ Resumen</button><button data-page="equipos">⌁ Equipos</button><button data-page="historial">◷ Historial</button><button data-page="alertas">◉ Sugerencias</button><button data-page="configuracion">⚙ Integración</button></nav></div><div class="side-foot">Prototipo local · SQLite<br>ESP32 + PZEM-004T v3.0</div></aside>
 <main><header class="top"><div><div class="eyebrow" id="homeLabel">PANEL DEL HOGAR</div><h1 id="pageTitle">Resumen energético</h1><div id="welcome" class="sub">Consumo de tus equipos en un solo lugar.</div></div><div class="right"><span class="status">● Base local activa</span><div id="avatar" class="avatar">EC</div><span id="userName" class="sub"></span><button id="logout" class="btn ghost small">Salir</button></div></header>
@@ -582,7 +584,9 @@
  </main><button id="chatLauncher" class="chat-launcher" type="button" aria-label="Abrir asistente de ahorro" aria-expanded="false">💬</button><section id="chatPanel" class="chat-panel" aria-label="Asistente de ahorro energético"><header class="chat-header"><div><b>EcoSmart · Asistente IA</b><small id="chatIntro">Pregúntame sobre tu consumo o ahorro de energía</small></div><button id="chatClose" class="chat-close" type="button" aria-label="Cerrar chat">×</button></header><div id="chatLog" class="chat-log" aria-live="polite"><div class="chat-message assistant">¡Hola! Puedo revisar el consumo de tus equipos, sugerir formas de ahorrar y responder preguntas generales sobre energía. ¿Qué te gustaría saber?</div></div><div id="chatStatus" class="chat-status">Conectando con el asistente…</div><form id="chatForm" class="chat-form"><input id="chatInput" maxlength="1500" placeholder="Ej. ¿Qué equipo consume más?" autocomplete="off" required><button id="chatSend" class="btn">Enviar</button></form></section></div>
     <div id="modalRoot"></div>
     <div id="toast" class="toast hidden"></div>
+    <!-- Lógica de navegación, formularios, API y actualización de vistas. -->
     <script>
+      // Acceso al DOM y estado compartido de la sesión actual.
       var $ = function(s) {
           return document.querySelector(s)
         },
@@ -593,6 +597,7 @@
         summary = null,
         historyCache = [],
         chatHistory = [];
+      // Escapa texto antes de insertarlo en fragmentos HTML.
       function esc(s) {
         return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
           return {
@@ -613,6 +618,7 @@
         "Televisión": "📺",
         "Otro": "🔌"
       };
+      // Centraliza las solicitudes JSON y convierte respuestas de error en excepciones.
       async function api(path, opt) {
         opt = opt || {};
         var r = await fetch(path, {
@@ -623,11 +629,27 @@
           body: opt.body,
           credentials: "same-origin"
         });
-        var d = await r.json();
-        if (!r.ok) throw Error(d.error || "Error");
+        // Algunas respuestas de proxy o de versiones anteriores del servidor
+        // llegan vacías o como HTML; evita ocultar el error real con SyntaxError.
+        var responseText = await r.text(),
+          d = {};
+        if (responseText) {
+          try {
+            d = JSON.parse(responseText)
+          } catch (_) {
+            d = {}
+          }
+        }
+        if (!r.ok) {
+          throw Error(d.error || (responseText
+            ? "El servidor devolvió un error. Revisa los logs del servicio."
+            : "El servidor devolvió una respuesta vacía. Revisa los logs del servicio."))
+        }
+        if (!responseText) throw Error("El servidor devolvió una respuesta vacía. Revisa los logs del servicio.");
         return d
       }
       var reg = false;
+      // Construye el formulario de acceso o de registro.
       function authForm() {
         var f = $("#authForm");
         $("#authTitle").textContent = reg ? "Crea tu cuenta" : "Tu hogar, en perspectiva";
@@ -637,10 +659,12 @@
         $("#authError").textContent = "";
         f.innerHTML = (reg ? '<div class="field"><label>Nombre</label><input name="name" required minlength="2"></div><div class="field"><label>Nombre del hogar</label><input name="home" value="Mi hogar" required></div>' : "") + '<div class="field"><label>Correo</label><input type="email" name="email" required></div><div class="field"><label>Contraseña (mínimo 8 caracteres)</label><input type="password" name="password" minlength="8" required></div><button class="btn">' + (reg ? "Crear cuenta y hogar" : "Iniciar sesión") + "</button>"
       }
+      // Alterna el formulario entre registro e inicio de sesión.
       $("#authSwitch").onclick = function() {
         reg = !reg;
         authForm()
       };
+      // Envía las credenciales y abre el panel al autenticar.
       $("#authForm").onsubmit = async function(e) {
         e.preventDefault();
         try {
@@ -654,6 +678,7 @@
           $("#authError").textContent = x.message
         }
       };
+      // Alterna entre autenticación y panel según el usuario actual.
       function showApp() {
         if (!user) {
           $("#auth").classList.remove("hidden");
@@ -668,6 +693,7 @@
         }).slice(0, 2).join("").toUpperCase();
         refresh()
       }
+      // Cierra la sesión en el servidor y vuelve al formulario.
       $("#logout").onclick = async function() {
         await api("/api/logout", {
           method: "POST",
@@ -676,6 +702,7 @@
         user = null;
         showApp()
       };
+      // Actualiza resumen, historial y alertas desde el servidor.
       async function refresh() {
         try {
           summary = await api("/api/dashboard");
@@ -686,12 +713,14 @@
           toast(e.message)
         }
       }
+      // Formatea números según la configuración regional de México.
       function fmt(n, d) {
         return Number(n || 0).toLocaleString("es-MX", {
           maximumFractionDigits: d || 0,
           minimumFractionDigits: d || 0
         })
       }
+      // Genera la tarjeta HTML de un equipo y sus acciones.
       function card(d) {
         var p = d.latest_power,
           ico = icons[d.category] || "🔌",
@@ -701,6 +730,7 @@
           '<div class="device-meta">Voltaje medido: ' + (d.latest_voltage == null ? "—" : fmt(d.latest_voltage, 1) + " V") + ' · Alimentación: ' + profile + ' · Rango: ' + range + ' V · Umbral: ' + fmt(d.max_power_w) + ' W</div>' +
           '<div class="device-actions"><button class="btn secondary small" data-reading="' + d.id + '">＋ Lectura demo</button><button class="btn ghost small" data-key="' + d.id + '">Clave ESP32</button><button class="btn ghost small" data-edit="' + d.id + '">Editar</button><button class="btn ghost small" data-delete="' + d.id + '">Eliminar</button></div></article>'
       }
+      // Coloca los datos del resumen en las secciones visibles.
       function render() {
         var ds = summary.devices || [];
         $("#homeName").textContent = summary.home ? summary.home.name : "Equipos del hogar";
@@ -719,17 +749,21 @@
           return '<option value="' + d.id + '">' + esc(d.name) + '</option>'
         }).join("")
       }
+      // Convierte una alerta en el fragmento que muestran las vistas.
       function alertHtml(a) {
         return '<div class="alert ' + esc(a.severity) + '"><b>' + esc(a.title) + ' · ' + esc(a.device_name || "Equipo") + '</b><br>' + esc(a.detail) + '<br><b>Sugerencia:</b> ' + esc(a.suggestion) + '<br><button class="btn ghost small" data-resolve="' + a.id + '">Marcar revisada</button></div>'
       }
+      // Muestra las alertas tanto en el resumen como en su página.
       function renderAlerts(a) {
         var h = a.length ? a.map(alertHtml).join("") : '<div class="empty">Sin sugerencias activas. Se revisarán los umbrales al recibir lecturas.</div>';
         $("#homeAlerts").innerHTML = h;
         $("#allAlerts").innerHTML = h
       }
+      // Consulta las alertas abiertas del usuario.
       async function loadAlerts() {
         renderAlerts((await api("/api/alerts")).alerts)
       }
+      // Consulta y presenta las lecturas con el filtro de equipo actual.
       async function loadHistory() {
         if (!user) return;
         var id = $("#historyFilter").value,
@@ -742,6 +776,7 @@
         draw()
       }
       $("#historyFilter").onchange = loadHistory;
+      // Dibuja en canvas la potencia agrupada por fecha y hora.
       function draw() {
         var c = $("#chart");
         if (!c || !summary) return;
@@ -792,6 +827,7 @@
         x.lineWidth = 2.5;
         x.stroke()
       }
+      // Muestra un aviso temporal en la interfaz.
       function toast(t) {
         var e = $("#toast");
         e.textContent = t;
@@ -800,14 +836,17 @@
           e.classList.add("hidden")
         }, 2800)
       }
+      // Abre una ventana modal con contenido HTML.
       function modal(title, body) {
         $("#modalRoot").innerHTML = '<div class="modal-back" data-close><div class="modal"><div class="modalhead"><h2>' + title + '</h2><button class="btn ghost small" data-close>✕</button></div>' + body + '</div></div>'
       }
+      // Devuelve los campos de categoría y tipo personalizado.
       function categoryFields(selected, custom) {
         return '<div class="field"><label>Tipo de equipo</label><select name="category" class="category-select">' + Object.keys(icons).map(function(x) {
           return '<option ' + (x === selected ? 'selected' : '') + '>' + x + '</option>'
         }).join("") + '</select></div><div class="field custom-category-field ' + (selected === "Otro" ? "" : "hidden") + '"><label>¿Qué tipo de equipo es?</label><input name="custom_category" value="' + esc(custom || "") + '" placeholder="Por ejemplo: bomba de agua, computadora" ' + (selected === "Otro" ? "required" : "") + '></div>'
       }
+      // Muestra el campo de tipo personalizado cuando se elige "Otro".
       function bindCategory(form) {
         var select = form.querySelector('[name="category"]'),
           field = form.querySelector('.custom-category-field'),
@@ -818,9 +857,11 @@
           input.required = show
         }
       }
+      // Construye los controles de voltaje y potencia del equipo.
       function parameterFields(power, low, high, profile) {
         return '<div class="field"><label>Alimentación del equipo</label><select name="voltage_profile"><option value="127" ' + ((profile || "127") === "127" ? "selected" : "") + '>127 V · rango 110–135 V</option><option value="220" ' + (profile === "220" ? "selected" : "") + '>220 V · rango 200–240 V</option><option value="dual" ' + (profile === "dual" ? "selected" : "") + '>Dual 127/220 V</option><option value="custom" ' + (profile === "custom" ? "selected" : "") + '>Personalizado</option></select></div><div class="field"><label>Voltaje esperado mínimo (V)</label><input name="min_voltage_v" type="number" min="1" step="1" value="' + Number(low || 110) + '" required></div><div class="field"><label>Voltaje esperado máximo (V)</label><input name="max_voltage_v" type="number" min="1" step="1" value="' + Number(high || 135) + '" required></div><div class="field"><label>Límite de potencia para alerta (W)</label><input name="max_power_w" type="number" min="1" value="' + Number(power || 500) + '" required></div><p class="notice">El voltaje medido (V) no es el consumo: el consumo se muestra en W. Confirma alimentación y potencia con la placa o el manual; estos valores son editables.</p><button type="button" class="btn secondary small" data-suggest-parameters>Sugerir parámetros con IA</button>'
       }
+      // Actualiza el rango sugerido al cambiar el perfil de alimentación.
       function bindVoltageProfile(form) {
         var profile = form.querySelector('[name="voltage_profile"]'),
           min = form.querySelector('[name="min_voltage_v"]'),
@@ -842,6 +883,7 @@
           }
         })
       }
+      // Solicita a la IA valores iniciales para el equipo del formulario.
       function bindSmartFill(form) {
         form.querySelector('[data-suggest-parameters]').onclick = async function() {
           var field = function(n) {
@@ -885,6 +927,7 @@
           }
         }
       }
+      // Abre y procesa el formulario para crear un equipo.
       function addDevice() {
         modal("Agregar equipo", '<form id="deviceForm" class="form"><div class="field"><label>Nombre</label><input name="name" placeholder="Clima recámara" required></div>' + categoryFields("Refrigerador", "") + '<div class="field"><label>Ubicación</label><input name="location" placeholder="Cocina"></div>' + parameterFields(500, 110, 135, "127") + '<button class="btn">Guardar equipo</button></form>');
         bindCategory($("#deviceForm"));
@@ -905,9 +948,11 @@
           }
         }
       }
+      // Cierra la ventana modal actual.
       function close() {
         $("#modalRoot").innerHTML = ""
       }
+      // Crea una lectura ficticia para probar el panel sin un medidor conectado.
       async function demo(id) {
         var d = summary.devices.find(function(a) {
             return a.id === id
@@ -933,6 +978,7 @@
           toast(e.message)
         }
       }
+      // Abre y procesa el formulario de edición de un equipo.
       function editDevice(id) {
         var d = summary.devices.find(function(x) {
             return x.id === id
@@ -960,6 +1006,7 @@
           }
         }
       }
+      // Muestra la clave que autoriza lecturas del medidor del equipo.
       function keyShow(id, newKey) {
         var d = summary.devices.find(function(x) {
           return x.id === id
@@ -967,6 +1014,7 @@
         var key = newKey || d.ingest_key;
         modal("Clave · " + esc(d.name), '<p class="muted">Esta clave autoriza el envío de lecturas para este equipo. Si la compartiste, genera una nueva.</p><div class="keybox">' + esc(key) + '</div><div class="device-actions"><button class="btn secondary small" data-rotate-key="' + id + '">Generar otra clave</button><button class="btn ghost small" data-close>Cerrar</button></div>')
       }
+      // Vuelve a dibujar el historial local de mensajes del chat.
       function renderChat() {
         var log = $("#chatLog");
         log.innerHTML = '<div class="chat-message assistant">¡Hola! Puedo revisar el consumo de tus equipos, sugerir formas de ahorrar y responder preguntas generales sobre energía. ¿Qué te gustaría saber?</div>';
@@ -978,6 +1026,7 @@
         });
         log.scrollTop = log.scrollHeight
       }
+      // Envía el mensaje y conserva el historial en memoria mientras dure la página.
       $("#chatForm").onsubmit = async function(e) {
         e.preventDefault();
         var input = $("#chatInput"),
@@ -1017,6 +1066,7 @@
           input.focus()
         }
       };
+      // Abre o cierra el panel del asistente.
       function toggleChat(force) {
         var panel = $("#chatPanel"),
           open = typeof force === "boolean" ? force : !panel.classList.contains("open");
@@ -1036,6 +1086,7 @@
       document.addEventListener("keydown", function(e) {
         if (e.key === "Escape") toggleChat(false)
       });
+      // Activa una página y actualiza el título y sus datos.
       function navigate(id) {
         $$(".nav button").forEach(function(b) {
           b.classList.toggle("active", b.dataset.page === id)
@@ -1054,11 +1105,13 @@
         if (id === "alertas") loadAlerts();
         draw()
       }
+      // Conecta los botones del menú con la navegación entre secciones.
       $$(".nav button").forEach(function(b) {
         b.onclick = function() {
           navigate(b.dataset.page)
         }
       });
+      // Delegación de acciones de tarjetas: editar, borrar, leer o gestionar alertas.
       document.addEventListener("click", async function(e) {
         var t = e.target.closest("button");
         if (!t) return;
@@ -1099,6 +1152,7 @@
           await refresh()
         }
       });
+      // Descarga las lecturas filtradas en formato CSV.
       $("#csv").onclick = function() {
         var lines = ["Fecha,Equipo,Voltaje V,Corriente A,Potencia W,Energía kWh,Origen"].concat(historyCache.map(function(r) {
           return [r.recorded_at, r.device_name, r.voltage_v, r.current_a, r.power_w, r.energy_kwh, r.source].map(function(v) {
@@ -1118,6 +1172,7 @@
           navigate(b.dataset.go)
         }
       });
+      // Inicializa la sesión y refresca los datos cada 30 segundos.
       window.addEventListener("resize", draw);
       authForm();
       api("/api/session").then(function(d) {
